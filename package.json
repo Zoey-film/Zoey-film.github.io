@@ -9,7 +9,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "film": "node --env-file-if-exists=.env scripts/log-film.mjs",
+    "artwork": "node --env-file-if-exists=.env scripts/backfill-artwork.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^7.0.3",

@@ -18,11 +18,13 @@ export default defineConfig({
 	integrations: [mdx(), sitemap()],
 	fonts: [
 		{
-			// Body / UI — geometric sans.
+			// Body / UI — geometric sans. Normal weight only: Jost turns clunky
+			// at 500+, so nothing here goes above 400. Add 300 if light is ever
+			// wanted; do not reintroduce 500/600/700.
 			provider: fontProviders.google(),
 			name: 'Jost',
 			cssVariable: '--font-body',
-			weights: [400, 500, 600, 700],
+			weights: [400],
 			styles: ['normal', 'italic'],
 			subsets: ['latin'],
 			fallbacks: ['ui-sans-serif', 'system-ui', 'sans-serif'],

@@ -1,0 +1,227 @@
+---
+import type { Film } from '../data/films';
+
+interface Props {
+	/** Entries for the year on show, any order. */
+	entries: Film[];
+	/** The year being shown, as a string key. */
+	year: string;
+	/** Every year that has entries, newest first — drives the nav. */
+	years: string[];
+	/** The year that lives at /collection rather than /collection/<year>. */
+	latestYear: string;
+}
+
+const { entries, year, years, latestYear } = Astro.props;
+
+const sorted = [...entries].sort((a, b) => b.watched.localeCompare(a.watched));
+
+// Grouped by month so the page reads as a diary rather than a feed. Dates are
+// sliced as strings rather than parsed — a 'YYYY-MM-DD' goes through Date as
+// UTC midnight, which can land in the previous month once rendered locally.
+const months: { key: string; label: string; items: Film[] }[] = [];
+for (const film of sorted) {
+	const key = film.watched.slice(0, 7);
+	if (months.at(-1)?.key !== key) {
+		months.push({
+			key,
+			label: new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(
+				new Date(`${key}-01T00:00:00Z`),
+			),
+			items: [],
+		});
+	}
+	months.at(-1)!.items.push(film);
+}
+
+const href = (y: string) => (y === latestYear ? '/collection' : `/collection/${y}`);
+const img = (path: string, size: string) => `https://image.tmdb.org/t/p/${size}${path}`;
+---
+
+<nav class="years nav-type" aria-label="Years">
+	{
+		years.map((y) => (
+			<a href={href(y)} class:list={{ current: y === year }} aria-current={y === year ? 'page' : undefined}>
+				{y}
+			</a>
+		))
+	}
+</nav>
+
+{
+	months.map((month) => (
+		<section class="month">
+			<h2 class="month-label nav-type">{month.label}</h2>
+
+			{month.items.map((film) => (
+				<article class="entry">
+					{(film.backdrop || film.poster) && (
+						<div class={film.backdrop ? 'still' : 'still portrait'}>
+							<img
+								src={img(film.backdrop ?? film.poster!, film.backdrop ? 'w780' : 'w500')}
+								srcset={
+									film.backdrop
+										? `${img(film.backdrop, 'w780')} 780w, ${img(film.backdrop, 'w1280')} 1280w`
+										: undefined
+								}
+								sizes="(max-width: 700px) 100vw, 640px"
+								alt=""
+								loading="lazy"
+								decoding="async"
+							/>
+						</div>
+					)}
+
+					<div class="meta">
+						<span class="day nav-type">{film.watched.slice(8, 10)}</span>
+
+						<div class="detail">
+							<h3 class="film-title">
+								{film.title}
+								{film.year && <span class="year">{film.year}</span>}
+							</h3>
+
+							{film.director && <p class="credit">dir. {film.director}</p>}
+
+							{typeof film.rating === 'number' && (
+								<span
+									class="stars"
+									style={`--fill:${(film.rating / 5) * 100}%`}
+									aria-label={`${film.rating} out of 5`}
+								>
+									<span aria-hidden="true">★★★★★</span>
+									<span class="stars-fill" aria-hidden="true">
+										★★★★★
+									</span>
+								</span>
+							)}
+
+							{film.rewatch && <span class="tag nav-type">rewatch</span>}
+						</div>
+					</div>
+				</article>
+			))}
+		</section>
+	))
+}
+
+<style>
+	.years {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.1rem;
+		max-width: 640px;
+		margin: 0 auto 1rem;
+	}
+	.years a {
+		color: var(--text-faint);
+		text-decoration: none;
+		font-variant-numeric: tabular-nums;
+		transition: color 0.2s ease;
+	}
+	.years a:hover,
+	.years a:focus-visible {
+		color: var(--link-hover);
+	}
+	.years a.current {
+		color: var(--text);
+	}
+
+	.month {
+		max-width: 640px;
+		margin: 0 auto;
+	}
+	.month-label {
+		position: sticky;
+		top: var(--header-h);
+		padding: 2.5rem 0 1rem;
+		margin: 0;
+		color: var(--text-faint);
+		background: var(--bg);
+	}
+
+	/* Entries without artwork still need to read as entries, so the spacing
+	   is carried by the meta block rather than the image. */
+	.entry {
+		padding-bottom: 1.6rem;
+	}
+	.entry:has(.still) {
+		padding-bottom: 3.5rem;
+	}
+	.still {
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		background: var(--bg-sunk);
+		margin-bottom: 0.9rem;
+	}
+	.still.portrait {
+		aspect-ratio: 2 / 3;
+		max-width: 280px;
+	}
+	.still img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	/* The day number sits in its own column so titles line up down the page
+	   regardless of how long the date runs. */
+	.meta {
+		display: flex;
+		gap: 1.1rem;
+		align-items: baseline;
+	}
+	.day {
+		flex: none;
+		width: 1.6rem;
+		color: var(--text-faint);
+		font-variant-numeric: tabular-nums;
+	}
+	.detail {
+		min-width: 0;
+	}
+
+	.film-title {
+		font-size: 1.15rem;
+		line-height: 1.3;
+		margin: 0;
+	}
+	.year {
+		font-family: var(--font-body);
+		font-size: 0.72rem;
+		color: var(--text-faint);
+		margin-left: 0.5rem;
+		vertical-align: 0.15em;
+	}
+	.credit {
+		margin: 0.1rem 0 0;
+		font-size: 0.76rem;
+		color: var(--text-muted);
+	}
+
+	/* Two stacked rows of glyphs: a faint full set, with a clipped coloured
+	   set over it. Widths in % give exact half stars. */
+	.stars {
+		position: relative;
+		display: inline-block;
+		margin-top: 0.35rem;
+		font-size: 0.78rem;
+		letter-spacing: 0.12em;
+		color: var(--rule);
+		white-space: nowrap;
+	}
+	.stars-fill {
+		position: absolute;
+		inset: 0;
+		width: var(--fill);
+		overflow: hidden;
+		color: var(--accent-red);
+	}
+
+	.tag {
+		display: inline-block;
+		margin: 0.35rem 0 0 0.6rem;
+		color: var(--text-faint);
+	}
+</style>
