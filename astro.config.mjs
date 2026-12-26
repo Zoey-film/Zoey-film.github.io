@@ -6,10 +6,13 @@ import { defineConfig, fontProviders } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-	// Pages serves this at the lowercased host regardless of how the repo
-	// name is cased. If you ever move to a differently-named repo, add:
-	// base: '/repo-name',
-	site: 'https://zoey-film.github.io',
+	// Canonical host. This feeds sitemap.xml, the RSS feed and every og:url,
+	// so it has to be the domain visitors actually land on — not the Pages
+	// subdomain, which now redirects here.
+	//
+	// The apex is canonical and www redirects to it; `public/CNAME` is what
+	// tells Pages that, so the two have to agree.
+	site: 'https://zhiyuzhang.org',
 	// The page moved when its label changed to WORKS — keep the old URL alive
 	// for anyone holding a link from before the rename.
 	redirects: {
